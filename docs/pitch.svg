@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="174" viewBox="0 0 900 174">
+<title>Football Prediction</title>
+<rect width="900" height="174" rx="14" fill="#101724"/>
+<text x="34" y="46" font-family="monospace" font-size="13" letter-spacing="2.5" fill="#62edbb">SPORTS ANALYTICS</text>
+<g font-family="Arial,sans-serif"><text x="32" y="100" font-size="43" letter-spacing="-1.6" font-weight="700" fill="#f3f7fc">Football Prediction</text>
+<text x="35" y="137" font-size="17" fill="#b5c5d9">Python · pandas · scikit-learn · FastAPI · Next.js</text></g>
+<g transform="translate(592 18)" fill="none" stroke="#39615f" stroke-width="1.5">
+<rect width="264" height="138" rx="4" fill="#112830"/><path d="M132 0v138M0 26h43v86H0M264 26h-43v86h43M0 49h17v40H0M264 49h-17v40h17"/><circle cx="132" cy="69" r="26"/>
+<path stroke="#64f4bd" stroke-width="2.4" d="M36 81L90 39 150 102 199 51 238 69"/><g fill="#62edbb" stroke="#112830" stroke-width="3"><circle cx="36" cy="81" r="6"/><circle cx="90" cy="39" r="6"/><circle cx="150" cy="102" r="6"/><circle cx="199" cy="51" r="6"/><circle cx="238" cy="69" r="6"/></g>
+<g stroke="#879bfb" stroke-width="2.6"><path d="M70 92l9 9m-9 0 9-9M145 26l9 9m-9 0 9-9M209 88l9 9m-9 0 9-9"/></g></g></svg>

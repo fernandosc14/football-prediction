@@ -1,127 +1,91 @@
+![Football Prediction — Python, pandas, scikit-learn, FastAPI and Next.js](docs/pitch.svg)
 
-<div align="center">
+Five random forest models estimate match outcomes from historical football data. A Next.js dashboard displays the predictions and confidence scores served by FastAPI.
 
-# Football Prediction
+[Sample predictions](data/predict/predictions.json) · [Training code](src/train.py) · [Validation metrics](models/train_metrics.json) · [Run locally](#run-locally)
 
-![License](https://img.shields.io/github/license/fernandosc14/football-prediction)
-![Version](https://img.shields.io/badge/version-v1.0.1-blue)
-![Stars](https://img.shields.io/github/stars/fernandosc14/football-prediction?style=social)
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support%20me-yellow?logo=buy-me-a-coffee&style=flat)](https://buymeacoffee.com/fernandosc14)
+## Reading a forecast
 
-</div>
+For **Wolfsburg vs Hoffenheim**, the [saved forecast](data/predict/predictions.json) assigns **80.5%** confidence to over 1.5 goals. The most likely match result gets just **36.1%**. The models were much more confident about the goal threshold than about which side would win or whether the match would end in a draw.
 
+Each score is the highest class probability returned by its [classifier](src/predict.py). It describes one prediction. Accuracy measures how often the classifier was right across a set of matches.
 
-<details>
-   <summary>Table of Contents</summary>
+## Model performance
 
-- [Description](#description)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Configuration](#configuration)
-- [Contributing](#contributing)
-- [License](#license)
-- [Acknowledgments](#acknowledgments)
+| Prediction | Validation accuracy |
+| --- | ---: |
+| Home win, draw or away win | 51.5% |
+| Both teams to score | 55.6% |
+| Over 1.5 goals | 77.6% |
+| Over 2.5 goals | 57.6% |
+| Double chance (custom labels) | 73.2% |
 
-</details>
+The [labeling code](src/features.py) assigns draws only to `1X`, even though both `1X` and `X2` cover a draw. The double chance figure measures agreement with those labels.
 
+These figures come from the [saved training run](models/train_metrics.json). The split was random, so these results do not measure performance on a later season. The targets also have different class distributions. A useful next evaluation would compare each model with a majority-class baseline on future fixtures.
 
-## Description
+## How it works
 
-Football Prediction is a modern, data-driven platform for forecasting football match outcomes.
-It leverages machine learning models and real-time data to provide accurate predictions, confidence scores, and insights.
+1. **Prepare the data.** The [feature set](models/feature_columns.json) includes team rankings, head-to-head records and goals scored and conceded.
+2. **Train and predict.** The [training pipeline](src/train.py) fits a separate classifier for each target. The [prediction step](src/predict.py) saves each selected class and its confidence to JSON.
+3. **Serve the results.** [FastAPI](src/api.py) loads the saved predictions at startup. The [Next.js server](frontend/src/app/api/predictions/route.ts) requests them on behalf of the dashboard, keeping the API key on the server.
 
-**Key Features:**
-- Predict match results, double chance, over/under goals, and BTTS.
-- Interactive frontend built with Next.js and Tailwind CSS.
-- Automated data fetching and model training.
-- REST API for integration and custom queries.
-- Scheduled updates via cloud automation.
+## Run locally
 
-**New in v1.0.0:**
-- Improved authentication and API security
-- Enhanced error handling and startup validation
-- Stable production-ready configuration
+To explore the saved predictions, use Python 3.11, Node.js with npm and Redis for the last-update timestamp. No external football data key is needed to read the saved file.
 
-## Installation
+### API
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/fernandosc14/football-prediction.git
-   cd football-prediction
-   ```
+From the repository root, activate a Python virtual environment and install the dependencies.
 
-2. **Install Python dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. **Install frontend dependencies:**
-   ```bash
-   cd frontend
-   npm install
-   ```
-
-4. **Set up environment variables:**
-   Create a `.env` file in the root and add your secrets (see [Configuration](#configuration)).
-
-5. **Run the backend:**
-   ```bash
-   uvicorn src.api:app --reload
-   ```
-
-6. **Run the frontend:**
-   ```bash
-   cd frontend
-   npm run dev
-   ```
-
-## Usage
-
-- Access the frontend at `http://localhost:3000`
-- Use the REST API endpoints (see API docs for details)
-- Example API call:
-  ```bash
-  curl http://localhost:8000/predictions
-  ```
-
-- Run the weekly update script:
-  ```bash
-  python scripts/run_weekly.py
-  ```
-
-## Configuration
-
-Set the following environment variables in your `.env` file:
-
-```env
-REDIS_URL=your_redis_url
-API_KEY=your_api_key
-ENDPOINT_API_KEY=your_endpoint_api_key
+```bash
+python -m pip install -r requirements.txt
 ```
 
-Other optional settings can be found in `config.yaml` and `frontend/.env.local`.
+Before starting Uvicorn, create a local `.env` file in the repository root. Replace the placeholder with a private value and keep both environment files out of version control.
+
+```dotenv
+ENDPOINT_API_KEY=replace-with-your-local-key
+REDIS_URL=redis://localhost:6379/0
+```
+
+Start the API from the repository root.
+
+```bash
+python -m uvicorn src.api:app --env-file .env --reload
+```
+
+### Dashboard
+
+Create `frontend/.env.local` with the same endpoint key.
+
+```dotenv
+BACKEND_API_URL=http://127.0.0.1:8000
+ENDPOINT_API_KEY=replace-with-your-local-key
+```
+
+In a second terminal, run the following from the repository root.
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Open [the dashboard](http://localhost:3000) or check the [API health endpoint](http://127.0.0.1:8000/health).
+
+## Refreshing predictions
+
+For fresh fixtures, configure the SoccerDataAPI key as `API_KEY` in the root environment. Review [the configuration](config/config.yaml) before running the pipeline, which can overwrite local model and prediction files.
+
+```bash
+python main.py --mode full
+```
+
+Restart the API to load the updated file. The [GitHub Actions workflow](.github/workflows/run_weekly.yml) is configured to run daily at 03:30 UTC despite its filename. Check the [workflow history](https://github.com/fernandosc14/football-prediction/actions/workflows/run_weekly.yml) for actual runs.
 
 ## Contributing
 
-We welcome contributions! To get started:
+Please follow the [Code of Conduct](CODE_OF_CONDUCT.md) and run `python -m pytest` before submitting a pull request.
 
-- Fork the repository
-- Create a new branch (`git checkout -b feature/your-feature`)
-- Commit your changes
-- Open a pull request
-
-Please follow our [Code of Conduct](CODE_OF_CONDUCT.md) and ensure all tests pass before submitting.
-
-## License
-
-This project is licensed under the [MIT License](LICENSE).
-
-## Acknowledgments
-
-- [FastAPI](https://fastapi.tiangolo.com/)
-- [Next.js](https://nextjs.org/)
-- [Tailwind CSS](https://tailwindcss.com/)
-- [Upstash Redis](https://upstash.com/)
-- [Render](https://render.com/)
-- [SoccerDataAPI](https://soccerdataapi.com/)
-- Special thanks to all contributors and the open-source community!
+[MIT License](LICENSE) · [Support the project](https://buymeacoffee.com/fernandosc14)
